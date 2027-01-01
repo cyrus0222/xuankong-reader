@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>玄空書籍閱讀器</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#E7EAF3;max-width:760px;margin:0 auto;padding:14px 14px 40px;min-height:100vh;background:radial-gradient(560px 380px at 12% -4%,rgba(99,102,241,.5),transparent 65%),radial-gradient(600px 500px at 50% 108%,rgba(234,179,8,.2),transparent 65%),linear-gradient(180deg,#0B1026,#131A3A 55%,#0B1026) fixed}
+body.day{color:#1c2340;background:linear-gradient(180deg,#f6f1e3,#efe6cf)}
+h1{font-size:23px;color:#FDE68A;text-align:center;letter-spacing:.06em}body.day h1{color:#92400e}
+.sub{font-size:12px;color:#A5B4D4;text-align:center;margin:5px 0 12px;line-height:1.6}body.day .sub{color:#555}
+h2{font-size:16px;color:#EAB308;letter-spacing:.2em;margin:20px 0 9px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px;margin-bottom:10px}
+body.day .card{background:rgba(255,255,255,.75);border-color:#d8c9a3}
+.card b{font-size:16.5px;color:#FFF7D6}body.day .card b{color:#451a03}
+.meta{font-size:12.5px;color:#A5B4D4;margin:3px 0}body.day .meta{color:#666}
+.desc{font-size:14px;line-height:1.65}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid #EAB308;color:#FDE68A;margin-left:6px;vertical-align:2px}
+body.day .tag{color:#92400e}
+a{color:#93c5fd}body.day a{color:#1d4ed8}
+.btn{display:inline-block;margin-top:9px;margin-right:7px;padding:8px 14px;border-radius:11px;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;background:linear-gradient(160deg,#FDE68A,#EAB308 60%,#D97706);color:#451A03;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);color:inherit}
+#reader{display:none}#reader.show{display:block}
+#bar{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:9px 0;background:inherit}
+#bar button{padding:7px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font-family:inherit;font-size:13.5px;cursor:pointer}
+body.day #bar button{background:#fff;border-color:#cbbd93}
+#toc{margin:8px 0}#toc button{display:block;width:100%;text-align:left;margin-bottom:6px;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-family:inherit;font-size:14.5px;cursor:pointer}
+body.day #toc button{background:#fff;border-color:#d8c9a3}
+#text{line-height:1.95;white-space:pre-wrap;word-break:break-all;padding:6px 2px 30px}
+.note{font-size:12.5px;line-height:1.7;color:#A5B4D4;border-left:3px solid #EAB308;padding:6px 10px;margin:10px 0}
+body.day .note{color:#555}
+</style></head><body>
+<h1>玄空書籍閱讀器</h1>
+<p class="sub">按深淺排序：入門 → 進階 → 原典<br>原典全文即時載入維基文庫錄文，逐字同來源一致；現代書只列書目與合法連結</p>
+<div id="bar">
+<button onclick="document.body.classList.toggle('day')">☀/🌙 日夜</button>
+<button onclick="font(1)">字＋</button><button onclick="font(-1)">字－</button>
+<button onclick="goHome()">書架</button>
+</div>
+<div id="shelf"></div>
+<div id="reader">
+<h2 id="rtitle"></h2><div class="note" id="rnote"></div>
+<div id="toc"></div><div id="text"></div>
+<button class="btn ghost" onclick="bookmark()">🔖 記低進度</button>
+<button class="btn ghost" onclick="goHome()">返書架</button>
+</div>
+<script>
+const BOOKS=[
+{lvl:"入門",t:"玄空飛星風水",a:"林國雄 · 聚賢館 1995",d:"香港玄空飛星入門至實例代表作，基礎加十八實例、樓層斷法。",links:[["聚賢館購買","https://www.juxian.com.hk/jglpublish/"],["書目","https://www.abebooks.com/9789624362947/Xuan-kong-fei-xing-feng-9624362947/plp"]]},
+{lvl:"入門",t:"陽宅實用風水講義",a:"朱祖夏 · 2000 大陸首版，後合編《飛星陽宅風水》",d:"通俗圖表實例講陽宅飛星操作，入門實用。原版出版社/ISBN未核實。",links:[["合編版（星僑）","https://www.ncc.com.tw/books/goods.php?id=590"],["二手（Carousell）","https://www.carousell.com.hk/p/朱祖夏-陽宅實用風水點竅-陽宅實用風水講義-1439710125/"]]},
+{lvl:"入門",t:"古易玄空學新探",a:"胡京國 · 花城出版社 1998（ISBN未核實）",d:"洛書九星結合居家風水，坊間稱已絕版。",links:[["讀冊二手徵求","https://www.taaze.tw/usedList.html?oid=12100445810"]]},
+{lvl:"入門",t:"玄空地理叢譚（六輯）",a:"鍾義明（書目作鐘義明）· 台灣武陵",d:"系統闡說玄空根源與訣竅，排盤根基；先睇排盤與九星性質。",links:[["博客來第一輯","https://www.books.com.tw/products/0010022029?loc=P_0003_055"],["香港公共圖書館第三輯","https://webcat.hkpl.gov.hk/lib/item?id=chamo:820106&fromLocationLink=false&theme=WEB"]]},
+{lvl:"進階",t:"大玄空路透 / 大玄空實驗",a:"談養吾 · 1923/1924 民國原刊，現代重印",d:"無常派首次公開挨星秘密，路透講法、實驗重案例；同沈氏一系有分歧，勿混用。",links:[["路透（誠品）","https://www.eslite.com/product/1001132711944036"],["實驗（心一堂）","https://publish.sunyata.hk/archives/594"]]},
+{lvl:"進階",t:"沈氏玄空學（白鶴鳴標點註釋三冊）",a:"沈竹礽原著 · 白鶴鳴註釋 · 聚賢館 1992–93",d:"玄空精要／驗證／歌訣，易入口；註釋屬現代著作，只列連結。",links:[["聚賢館購買","https://www.juxian.com.hk/jglpublish/"]]},
+{lvl:"原典",t:"天玉經（四庫全書本）",a:"舊題唐楊筠松撰 · 內傳三卷＋外編",d:"玄空根源經典之一。全文即時載入維基文庫四庫本錄文（經＋舊注，無標點）。作者真偽四庫提要存疑，見書內說明。",full:"tianyu"},
+{lvl:"原典",t:"地理辨正（維基文庫殘本）",a:"蔣大鴻輯注",d:"玄空根源經典。維基文庫只存前半（蔣序、青囊經、青囊序前大半）且混章仲山直解按語，後三卷無正文——明示殘本，不冒充全書。",full:"bianzheng"},
+{lvl:"原典",t:"沈氏玄空學（增廣六卷）",a:"沈竹礽 · 1933 增廣六卷",d:"玄空指定教科書。網上未找到可核實與原籍一字不差的公開全文（付費牆/拼湊本/現代註本OCR均不可靠），故不收錄偽全文；俾影印本與書目連結，待取得1933影印底本逐章對校後上架。",links:[["心一堂影印本（博客來）","https://www.books.com.tw/products/0010707055?loc=P_0003_036"],["Internet Archive書目（受限借閱）","https://archive.org/details/zengguangshenshi0000shen"]]},
+{lvl:"原典",t:"陰陽二宅錄驗",a:"章仲山 · 收入《沈氏玄空學》宅斷卷",d:"從未單行刊刻，公開刊本只有沈氏宅斷卷（陰宅54＋陽宅17例）。無免費完整可核實文本，不冒充；隨沈氏影印本取得後分層（章斷/沈注）上架。",links:[["沈氏影印本（博客來）","https://www.books.com.tw/products/0010707055?loc=P_0003_036"]]}
+];
+const CH={
+tianyu:{note:"底本：文淵閣《四庫全書》本，經文下附舊注（天谷散人注）。即時載入維基文庫錄文，逐字同來源一致；異體字、闕字照錄。通行本異文（如江東一卦/一勢）不混入。",ch:[["卷一 內傳上","天玉經_(四庫全書本)/卷1"],["卷二 內傳中","天玉經_(四庫全書本)/卷2"],["卷三 內傳下","天玉經_(四庫全書本)/卷3"],["外編","天玉經_(四庫全書本)/外編"]]},
+bianzheng:{note:"殘本警告：此頁實為《地理辨正直解》系統殘本，青囊序注混章仲山按語，後三卷（天玉經/都天寶照經/平砂玉尺辨偽）無正文。只作對校，勿當蔣本全書。",ch:[["地理辨正（殘本）","地理辨正"]]}
+};
+let fs=+localStorage.getItem("xkfs")||17,cur="";
+function font(d){fs=Math.min(26,Math.max(13,fs+d));localStorage.setItem("xkfs",fs);document.getElementById("text").style.fontSize=fs+"px"}
+function shelf(){let h="",lv="";BOOKS.forEach((b,i)=>{if(b.lvl!=lv){lv=b.lvl;h+="<h2>"+lv+"</h2>"}
+h+='<div class="card"><b>'+b.t+'</b>'+(b.full?'<span class="tag">全文</span>':'<span class="tag">連結</span>')+'<div class="meta">'+b.a+'</div><div class="desc">'+b.d+'</div>';
+if(b.full)h+='<button class="btn" onclick="openBook(\''+b.full+'\',\''+b.t+'\')">開始閱讀</button>';
+(b.links||[]).forEach(l=>h+='<a class="btn ghost" target="_blank" rel="noopener" href="'+l[1]+'">'+l[0]+'</a>');
+h+="</div>"});document.getElementById("shelf").innerHTML=h;
+let bm=localStorage.getItem("xkbm");if(bm)document.getElementById("shelf").innerHTML='<div class="note">上次進度：'+bm+'</div>'+h}
+function goHome(){document.getElementById("reader").classList.remove("show");document.getElementById("shelf").style.display="";shelf();scrollTo(0,0)}
+function openBook(k,t){cur=t;document.getElementById("shelf").style.display="none";let r=document.getElementById("reader");r.classList.add("show");
+document.getElementById("rtitle").textContent=t;document.getElementById("rnote").textContent=CH[k].note;document.getElementById("text").textContent="";
+document.getElementById("toc").innerHTML=CH[k].ch.map(c=>'<button onclick="loadCh(\''+c[1]+'\',\''+c[0]+'\')">'+c[0]+'</button>').join("");scrollTo(0,0)}
+async function loadCh(page,name){cur=name;let el=document.getElementById("text");el.style.fontSize=fs+"px";el.textContent="載入中…";
+try{let u="https://zh.wikisource.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles="+encodeURIComponent(page);
+let j=await(await fetch(u)).json();let p=Object.values(j.query.pages)[0];
+el.textContent=p.extract||"（此頁無正文）";el.innerHTML+='\n\n來源：<a target="_blank" rel="noopener" href="https://zh.wikisource.org/wiki/'+encodeURIComponent(page)+'">維基文庫原文頁</a>';
+document.getElementById("toc").scrollIntoView()}catch(e){el.textContent="載入失敗，請檢查網絡後再試。原文：https://zh.wikisource.org/wiki/"+page}}
+function bookmark(){localStorage.setItem("xkbm",cur+"（"+new Date().toLocaleString("zh-HK")+"）");alert("已記低："+cur)}
+shelf();font(0);
+</script></body></html>
